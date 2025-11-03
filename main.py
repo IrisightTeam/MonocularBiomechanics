@@ -355,10 +355,23 @@ def load_and_visualize_data(selected_file, selected_joints=None):
             result_text += f"- Timesteps: {len(data['qpos'])}\n"
             result_text += f"- Joint positions shape: {data['qpos'].shape}\n"
             result_text += f"- Joint velocities shape: {data['qvel'].shape}\n"
-
+            
             # Create Plot 1: Joint angles over time
             qpos = data['qpos']
-            time_steps = np.arange(len(qpos))
+            
+            # Convert from radians to degrees
+            qpos_degrees = np.degrees(qpos)
+            
+            # Use timestamps from data (already in seconds)
+            if 'timestamps' in data:
+                timestamps = data['timestamps']
+                fs = 1.0 / np.median(np.diff(timestamps))
+                result_text += f"- Sampling frequency: {fs:.2f} Hz\n"
+                result_text += f"- Duration: {timestamps[-1] - timestamps[0]:.2f} seconds\n"
+            else:
+                # Fallback to time steps if no timestamps
+                timestamps = np.arange(len(qpos))
+                result_text += "Warning: No timestamps found, using frame indices\n"
             
             fig1 = go.Figure()
             # Plot selected joints
@@ -366,8 +379,8 @@ def load_and_visualize_data(selected_file, selected_joints=None):
                 for joint_idx in selected_joint_inds:
                     if joint_idx < qpos.shape[1]:
                         fig1.add_trace(go.Scatter(
-                            x=time_steps, 
-                            y=qpos[:, joint_idx], 
+                            x=timestamps,  # <-- Use timestamps instead of time_steps
+                            y=qpos_degrees[:, joint_idx],
                             mode='lines',
                             name=f'Joint {fk.joint_names[joint_idx]}'
                         ))
@@ -375,15 +388,15 @@ def load_and_visualize_data(selected_file, selected_joints=None):
                 # Default to first 6 joints if none selected
                 for i in range(min(6, qpos.shape[1])):
                     fig1.add_trace(go.Scatter(
-                        x=time_steps, 
-                        y=qpos[:, i], 
+                        x=timestamps,  # <-- Use timestamps instead of time_steps
+                        y=qpos_degrees[:, i],
                         mode='lines',
                         name=f'Joint {i+1}'
                     ))
             fig1.update_layout(
                 title="Joint Angles Over Time",
-                xaxis_title="Time Steps",
-                yaxis_title="Angle (radians)"
+                xaxis_title="Time (seconds)",  # <-- Update label
+                yaxis_title="Angle (degrees)"
             )
             plot1 = fig1
     else:
